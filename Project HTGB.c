@@ -368,6 +368,47 @@ void lockRoom(Room rooms[], int n)
     }
     printf("\nKhong tim thay ma phong hop le");
 }
+void unlockRoom(Room rooms[], int n) {
+    char id[5];
+    printf("Nhap id phong can mo khoa bao tri: ");
+    while (1) {  
+        fgets(id, sizeof(id), stdin);
+        id[strcspn(id, "\n")] = '\0';
+        if (strlen(id) == 0) {
+            printf("Ma phong khong duoc de trong\n");
+            continue;
+        }
+        if (strlen(id) > 4) {
+            printf("Nhap toi da 4 ky tu\n");
+            continue;
+        }
+        int valid = 1;
+        for (int j = 0; j < strlen(id); j++) {
+            char c = id[j];
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
+                valid = 0;
+                break;
+            }
+        }
+        if (!valid) {
+            printf("Khong su dung ki tu dac biet hoac khoang trang\n");
+            continue;
+        }
+        break;  
+    }
+    for (int i = 0; i < n; i++) {
+        if (strcmp(rooms[i].roomId, id) == 0) {
+            if (rooms[i].status != 2) {
+                printf("Phong khong dang bao tri\n");
+                return;
+            }
+            rooms[i].status = 0;
+            printf("Da mo khoa phong %s\n", id);
+            return;
+        }
+    }
+    printf("Khong tim thay phong\n");
+}
 int isNumber(char s[])
 {
     for (int i = 0; s[i] != '\0'; i++)
@@ -388,7 +429,7 @@ void searchRoom(Room rooms[], int n)
     {
         printf("\nNhap kieu phong can tim (1-2): ");
         fgets(typeStr, sizeof(typeStr), stdin);
-        typeStr[strcspn(typeStr, "\n")] = '\0'; // b? \n
+        typeStr[strcspn(typeStr, "\n")] = '\0';
 
         if (strlen(typeStr) == 0)
         {
@@ -588,7 +629,7 @@ void checkin(Room rooms[], int n, Booking bookings[], int *bookingCount)
             printf("\nKhong duoc nhap khoang trong");
             continue;
         }
-        
+
         if (empty || strlen(customerName) == 0)
         {
             printf("\nTen khach hang khong duoc de trong hoac chi co khoang trong!\n");
@@ -638,6 +679,70 @@ void checkin(Room rooms[], int n, Booking bookings[], int *bookingCount)
     printf("Phong       : %s\n", roomId);
     printf("Tong tien   : %.2f VND\n", newBooking.totalCost);
     printf("______________________________\n\n");
+}
+void checkOut(Room rooms[], int n, Booking bookings[], int *bookingCount) {
+    char roomId[5];
+    printf("\n______CHECK OUT KHACH HANG______\n");
+    while (1) {
+        printf("Nhap ma phong can check out: ");
+        fgets(roomId, sizeof(roomId), stdin);
+        roomId[strcspn(roomId, "\n")] = '\0';
+        if (strlen(roomId) == 0) {
+            printf("Ma phong khong duoc de trong\n");
+            continue;
+        }
+        if (strlen(roomId) > 4) {
+            printf("Nhap toi da 4 ky tu\n");
+            continue;
+        }
+        int valid = 1;
+        for (int j = 0; j < strlen(roomId); j++) {
+            char c = roomId[j];
+            if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
+                valid = 0;
+                break;
+            }
+        }
+        if (!valid) {
+            printf("Khong su dung ki tu dac biet hoac khoang trang\n");
+            continue;
+        }
+        break;  
+    }
+    int roomIndex = -1;
+    for (int i = 0; i < n; i++) {
+        if (strcmp(rooms[i].roomId, roomId) == 0) {
+            roomIndex = i;
+            break;
+        }
+    }
+    if (roomIndex == -1) {
+        printf("Khong tim thay phong\n");
+        return;
+    }
+    if (rooms[roomIndex].status != 1) {
+        printf("Phong khong dang co nguoi o\n");
+        return;
+    }
+
+    int bookingIndex = -1;
+    for (int i = 0; i < *bookingCount; i++) {
+        if (strcmp(bookings[i].room, roomId) == 0) {
+            bookingIndex = i;
+            break;
+        }
+    }
+    if (bookingIndex == -1) {
+        printf("Khong tim thay booking cho phong nay\n");
+        return;
+    }
+
+    for (int i = bookingIndex; i < *bookingCount - 1; i++) {
+        bookings[i] = bookings[i + 1];
+    }
+    (*bookingCount)--;
+    rooms[roomIndex].status = 0;
+    printf("Check out thanh cong cho phong %s\n", roomId);
 }
 void viewHistory()
 {
@@ -780,10 +885,11 @@ int main()
                 printf("\n||                     1.Them phong moi                         ||");
                 printf("\n||                     2.Cap nhap phong                         ||");
                 printf("\n||                     3.Bao tri phong                          ||");
-                printf("\n||                     4.Hien thi danh sach                     ||");
-                printf("\n||                     5.Tim kiem                               ||");
-                printf("\n||                     6.Sap xep danh sach phong(giam dan)      ||");
-                printf("\n||                     7.Quay lai menu chinh                    ||");
+                printf("\n||                     4.Mo khoa phong bao tri                  ||");
+                printf("\n||                     5.Hien thi danh sach                     ||");
+                printf("\n||                     6.Tim kiem                               ||");
+                printf("\n||                     7.Sap xep danh sach phong(giam dan)      ||");
+                printf("\n||                     8.Quay lai menu chinh                    ||");
                 printf("\n||==============================================================||");
                 printf("\nLua chon cua ban la: ");
                 scanf("%d", &choice);
@@ -811,33 +917,39 @@ int main()
                     lockRoom(rooms, n);
                     break;
                 case 4:
+                    if(n==0){
+                        printf("Khong co phong bao tri");
+                    }
+                    unlockRoom(rooms,n);
+                    break;
+                case 5:
                     if (n == 0)
                     {
                         printf("Khong co phong vui long nhap lai");
                     }
                     displayRoom(rooms, n);
                     break;
-                case 5:
+                case 6:
                     if (n == 0)
                     {
                         printf("Chua co du lieu phong");
                     }
                     searchRoom(rooms, n);
                     break;
-                case 6:
+                case 7:
                     if (n == 0)
                         printf("Khong co phong nao");
                     else
                         sortRoom(rooms, n);
                     break;
-                case 7:
+                case 8:
                     printf("Dang quay ve menu chinh");
                     break;
                 default:
                     printf("Lua chon khong hop le vui long chon lai");
                     break;
                 }
-            } while (choice != 7);
+            } while (choice != 8);
             break;
         case 2:
             do
@@ -845,7 +957,8 @@ int main()
                 printf("\n||________QUAN LY BOOKING________||");
                 printf("\n||        1.Check in             ||");
                 printf("\n||        2.Lich su thue         ||");
-                printf("\n||        3.Thoat ve menu        ||");
+                printf("\n||        3.Check out            ||");
+                printf("\n||        4.Thoat ve menu        ||");
                 printf("\n||_______________________________||");
                 printf("\nLua chon cua ban la: ");
                 scanf("%d", &choiceBook);
@@ -859,6 +972,9 @@ int main()
                     viewHistory();
                     break;
                 case 3:
+                    checkOut(rooms,n,bookings,&bookingCount);
+                    break;
+                case 4:
                     printf("Dang quay ve menu chinh");
                     break;
 
@@ -867,7 +983,7 @@ int main()
                     break;
                 }
 
-            } while (choiceBook != 3);
+            } while (choiceBook != 4);
             break;
         default:
             printf("Khong hop le vui long nhap lai");
